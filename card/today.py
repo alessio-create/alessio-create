@@ -1,13 +1,10 @@
-# Draws the profile card (card/card.svg): a CRT terminal with live GitHub stats, my ASCII portrait, binary rain.
-# The look lives in crt.py; the portrait and titles come from static.py (run locally).
+# Draws the profile card (card/dark.svg, card/light.svg): who I am, what I did, live GitHub stats.
 # Needs GH_TOKEN: a classic token with `repo` + `read:user`, so private repos are counted.
 # Runs daily from .github/workflows/card.yml. Locally: GH_TOKEN=$(gh auth token) py card/today.py
 import base64, datetime, html, json, os, sys, time, urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE))
-from crt import BG, CSS, DEFS, DIM, G, G2, PALE, PANEL, RED, bar, pixel, rain
 TOKEN = os.environ.get("GH_TOKEN")
 if not TOKEN:
     print("GH_TOKEN missing: keeping the last card"); sys.exit(0)
@@ -62,121 +59,73 @@ for r in repos:
             added += sum(w["a"] for w in s["weeks"])
             deleted += sum(w["d"] for w in s["weeks"])
 
-# ---- layout ----
-W = 54  # characters in the info column
+# ---- card ----
+# Who I am, what I did, live GitHub stats. Moving parts: one line types my skills on a loop, the status dot pulses.
 n = lambda x: f"{x:,}"
+NAME, ROLE, STATUS = "Alessio D'Aleo", "AI Builder · Palermo, Italy", "open for new builds"
+SKILLS = ["building AI agents", "automating operations", "shipping websites that convert", "connecting tools via MCP"]
+TILES = [("25+", "law firms served"), ("16", "websites in 3 months"), ("12", "AI agents in one team"),
+         (n(v["pullRequests"]["totalCount"]), "pull requests merged")]   # the last tile is live
+STATS = (f"GitHub · {n(v['repositories']['totalCount'])} repos · {n(commits)} commits (+{n(bot_commits)} by Claude)"
+         f" · {n(added - deleted)} lines of code · {n(contributions)} contributions")
 
-def row(key, value):
-    dots = "." * max(1, W - len(key) - len(value) - 6)
-    return [(". ", "dot"), (key, "key"), (": ", "dot"), (dots, "dot"), (" ", ""), (value, "val")]
+THEMES = {
+    "dark":  dict(bg="#0E0F13", tile="#161820", line="#262A35", text="#F6F2E7", muted="#8B919E", accent="#5B9BF5", live="#7FD88F"),
+    "light": dict(bg="#F6F2E7", tile="#EFE9DA", line="#DDD5C2", text="#0E0F13", muted="#6B6658", accent="#0F5FCC", live="#1E7A34"),
+}
+W, H, PAD, GAP = 1000, 330, 32, 16
+font = base64.b64encode((HERE / "mono.ttf").read_bytes()).decode()
+TYPE_FS, CYCLE = 18, 4 * len(SKILLS)          # each phrase owns a 4s window: type, hold, erase
+TCW = TYPE_FS * .6
+TX, TY = PAD + 2.4 * TCW, 148                 # phrases start after "> "
 
-def title(t, top=False):  # every line is W-1 characters wide
-    lead = "" if top else "- "
-    return [(lead, "dot"), (t, "head"), (" " + "─" * (W - 2 - len(lead) - len(t)), "dot")]
+def typing(c):
+    """Phrase k shows only in its window; a bg-coloured cover + cursor slide right one char per step to reveal it."""
+    css, out = [], []
+    for k, p in enumerate(SKILLS):
+        L = len(p)
+        a0 = k * 25                                   # one shared 16s timeline, no delays: phrase k owns [a0, a0+25)%
+        vis = (f"0%,24.9%{{opacity:1}}25%,100%{{opacity:0}}" if k == 0 else
+               f"0%,{a0 - .1}%{{opacity:0}}{a0}%,{a0 + 24.9}%{{opacity:1}}{a0 + 25}%,100%{{opacity:0}}")
+        css.append(f".w{k}{{animation:w{k} {CYCLE}s infinite}}@keyframes w{k}{{{vis}}}"
+                   f".m{k}{{animation:m{k} {CYCLE}s infinite}}"
+                   f"@keyframes m{k}{{0%,{a0}%{{transform:none;animation-timing-function:steps({L},end)}}"
+                   f"{a0 + 12}%,{a0 + 21}%{{transform:translateX({L * TCW:.1f}px);animation-timing-function:steps({L},end)}}"
+                   f"{a0 + 24.9}%,100%{{transform:none}}}}")
+        out.append(f'<g class="w{k}"><text x="{TX:.1f}" y="{TY}" font-size="{TYPE_FS}" fill="{c["text"]}">{html.escape(p)}</text>'
+                   f'<g class="m{k}"><rect x="{TX:.1f}" y="{TY - 20}" width="{(L + 1) * TCW:.1f}" height="28" fill="{c["bg"]}"/>'
+                   f'<rect class="cur" x="{TX:.1f}" y="{TY - 15}" width="{TCW:.1f}" height="19" fill="{c["accent"]}"/></g></g>')
+    return "".join(css), "".join(out)
 
-def stat(key, value, cls="num"):
-    return [(". ", "dot"), (key, "key"), (": ", "dot"), (value, cls)]
+def svg(t):
+    c = THEMES[t]
+    tcss, tsvg = typing(c)
+    tw = (W - 2 * PAD - 3 * GAP) / 4
+    tiles = "".join(
+        f'<rect x="{PAD + i * (tw + GAP):.1f}" y="182" width="{tw:.1f}" height="88" rx="10" fill="{c["tile"]}" stroke="{c["line"]}"/>'
+        f'<text x="{PAD + i * (tw + GAP) + 18:.1f}" y="226" font-size="30" fill="{c["accent"]}">{html.escape(num)}</text>'
+        f'<text x="{PAD + i * (tw + GAP) + 18:.1f}" y="253" font-size="13" fill="{c["muted"]}">{html.escape(label)}</text>'
+        for i, (num, label) in enumerate(TILES))
+    pill_w = len(STATUS) * 8.4 + 52
+    return "\n".join([
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+        f'font-family="JBMono, Consolas, Menlo, monospace" role="img" aria-label="{NAME}, {ROLE}">',
+        f"<style>@font-face{{font-family:JBMono;src:url(data:font/ttf;base64,{font}) format('truetype')}}"
+        f"text{{font-variant-ligatures:none}}{tcss}"
+        ".cur{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}"
+        ".live{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.3}}"
+        "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>",
+        f'<rect width="100%" height="100%" rx="16" fill="{c["bg"]}" stroke="{c["line"]}"/>',
+        f'<text x="{PAD}" y="74" font-size="32" fill="{c["text"]}">{html.escape(NAME)}</text>',
+        f'<text x="{PAD}" y="106" font-size="16" fill="{c["muted"]}">{html.escape(ROLE)}</text>',
+        f'<text x="{PAD}" y="{TY}" font-size="{TYPE_FS}" fill="{c["accent"]}">&gt;</text>', tsvg,
+        f'<rect x="{W - PAD - pill_w:.0f}" y="44" width="{pill_w:.0f}" height="34" rx="17" fill="{c["tile"]}" stroke="{c["line"]}"/>',
+        f'<circle class="live" cx="{W - PAD - pill_w + 22:.0f}" cy="61" r="5" fill="{c["live"]}"/>',
+        f'<text x="{W - PAD - pill_w + 36:.0f}" y="66" font-size="14" fill="{c["text"]}">{STATUS}</text>',
+        tiles,
+        f'<text x="{PAD}" y="306" font-size="13" fill="{c["muted"]}">{html.escape(STATS)}</text>',
+        "</svg>"])
 
-blank = [(".", "dot")]
-STATUS = "open for new builds"
-PROMPT, CMD, ANSWER = "alessio@builder:~$ ", "human --verify", "> yes. probably."  # CMD types itself, ANSWER shows, both erase
-info = [
-    title("github@" + login, top=True),
-    row("OS", "Claude Code"),
-    row("Uptime", "shipping since 2021"),
-    row("Host", "Palermo, Italy"),
-    row("Kernel", "performance marketer -> AI builder"),
-    row("IDE", "Claude Code, Codex, Lovable"),
-    blank,
-    row("Languages.Programming", "English, Italian"),
-    row("Languages.Agents", "skills, hooks, MCP"),
-    row("Stack.Automation", "n8n, Make"),
-    row("Stack.Ship", "Supabase, Vercel"),
-    blank,
-    title("Contact"),
-    row("Website", "alessiodaleo.xyz"),
-    row("LinkedIn", "alessiodaleo"),
-    row("Instagram", "@alessiodaleo_ai"),
-    row("Status", "  " + STATUS),  # the two spaces hold the pulsing dot, drawn as a circle
-    blank,
-    title("GitHub Stats"),
-    stat("Repos", n(v["repositories"]["totalCount"])) + [(" | ", "dot")] + stat("PRs merged", n(v["pullRequests"]["totalCount"]))[1:],
-    stat("Commits", n(commits)) + [(" | ", "dot")] + stat("by Claude", n(bot_commits))[1:],
-    stat("Contributions", n(contributions)),
-    stat("Lines of Code", n(added - deleted)) + [(" ( ", "dot"), (n(added) + "++", "add"), (", ", "dot"),
-        (n(deleted) + "--", "del"), (" )", "dot")],
-    blank,
-    [("alessio@builder", "key"), (":", "dot"), ("~", "num"), ("$ ", "dot")],
-]
-STATUS_I = next(i for i, l in enumerate(info) if ("Status", "key") in l)
-PROMPT_I = len(info) - 1
-
-ST = json.loads((HERE / "static.json").read_text())          # made by static.py
-FS, LH, CW = 16, 20, 9.6                                      # font size, line height, JetBrains Mono advance (0.6em)
-A = ST["art"]                                                 # the ASCII portrait (art.txt via static.py)
-PX, PY, PAD = 470, 28, 22                                     # terminal panel: left edge, top, inner padding
-PW = round(W * CW + PAD * 2)
-INFO_X, BAR_Y = PX + PAD, PY + 24 + ST["title"]["size"][1] * 4 + 12
-info_top = BAR_Y + 26
-height = round(info_top + (len(info) + 1) * LH + 18 + PY)     # +1 row: the answer under the prompt
-width = PX + PW + 28
-FX, FY = 16, height - A["h"] - 8                              # the portrait stands near the bottom edge
-EX, EY = FX + ST["eye"][0], FY + ST["eye"][1]
-b64 = lambda f: base64.b64encode((HERE / f).read_bytes()).decode()
-font = b64("mono.ttf")
-C = dict(dot=DIM, key=G2, val=PALE, head=G, num=G, add=G, dl=RED)
-
-css = (f"@font-face{{font-family:JBMono;src:url(data:font/ttf;base64,{font}) format('truetype')}}text{{font-variant-ligatures:none}}"
-       + "".join(f".{k}{{fill:{c}}}" for k, c in C.items() if k != "dl") + f".del{{fill:{RED}}}" + CSS
-       # red eye pulses; status dot pulses; the prompt types CMD (a panel-coloured cover + cursor slide right together),
-       # the answer appears, both erase: every 8s
-       + ".eye{animation:pulse 2.2s ease-in-out infinite}.live{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.4}}"
-       + f".typer{{animation:move 8s infinite}}.cur{{animation:blink 1s steps(1) infinite}}@keyframes blink{{50%{{opacity:0}}}}"
-       + f"@keyframes move{{0%{{transform:none;animation-timing-function:steps({len(CMD)},end)}}"
-       + f"20%,85%{{transform:translateX({len(CMD) * CW}px)}}85%{{animation-timing-function:steps(8,end)}}92%,100%{{transform:none}}}}"
-       + ".ans{animation:ans 8s infinite}@keyframes ans{0%,22%{opacity:0}23%,85%{opacity:1}86%,100%{opacity:0}}"
-       # portrait: a few rows jump sideways now and then (movement only, no colour); the whole block glitches too (.glitch)
-       + f".row{{fill:{G};fill-opacity:.85}}.rg{{animation:rg 7s steps(1) infinite}}"
-       + f"@keyframes rg{{0%{{transform:translateX({A['cw'] * 3}px)}}2%{{transform:translateX(-{A['cw'] * 2}px)}}4%,100%{{transform:none}}}}"
-       + "@media (prefers-reduced-motion:reduce){.eye,.live,.typer,.cur,.ans,.rg{animation:none}}")
-
-GLITCH = {3: (1.3, 7), 8: (3.1, 9), 13: (4.4, 6.5), 19: (5.7, 11), 23: (2.2, 8)}   # row: (delay s, period s)
-
-def art_svg():  # the ASCII portrait; the red eye sits inside the same block so it glitches with it
-    out = ['<g class="glitch">']
-    for i, line in enumerate(A["rows"]):
-        cls, st = "row", ""
-        if i in GLITCH: cls, st = "row rg", f' style="animation-delay:{GLITCH[i][0]}s;animation-duration:{GLITCH[i][1]}s"'
-        out.append(f'<text class="{cls}"{st} x="{FX}" y="{FY + (i + 1) * A["lh"]:.1f}" font-size="{A["fs"]}" '
-                   f'xml:space="preserve">{html.escape(line) or " "}</text>')
-    out.append(f'<g class="eye"><circle cx="{EX}" cy="{EY}" r="30" fill="{RED}" fill-opacity=".55" filter="url(#haze)"/>'   # wide haze
-               f'<circle cx="{EX}" cy="{EY}" r="10" fill="{RED}" filter="url(#glow)"/>'                                       # glowing core
-               f'<circle cx="{EX}" cy="{EY}" r="3.5" fill="#FFD9D2"/></g></g>')
-    return "".join(out)
-
-base = lambda i: info_top + (i + 1) * LH                       # baseline of info row i
-dot_x = INFO_X + (W - 1 - len(STATUS) - 2 + 0.5) * CW          # first of the two spaces before STATUS
-cmd_x = INFO_X + len(PROMPT) * CW
-out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
-       f'font-family="JBMono, Consolas, Menlo, monospace" font-size="{FS}" role="img" aria-label="{login} profile card">',
-       f"<style>{css}</style>", DEFS,
-       f'<rect width="100%" height="100%" rx="14" fill="{BG}"/><g class="flick">',
-       f'<g opacity=".6">{rain(8, PX, height, seed=1)}</g>',
-       f'<image href="data:image/png;base64,{b64("halo.png")}" x="{FX - A["pad"]}" y="{FY - A["pad"]}" '
-       f'width="{A["w"] + 2 * A["pad"]}" height="{A["h"] + 2 * A["pad"]}"/>',
-       art_svg(),
-       f'<rect x="{PX}" y="{PY}" width="{PW}" height="{height - 2 * PY}" rx="6" fill="{PANEL}" stroke="{DIM}"/>',
-       pixel(ST["title"], INFO_X, PY + 20), bar(INFO_X, BAR_Y, PW - 2 * PAD),
-       f'<text x="{INFO_X:.0f}" y="{info_top}" xml:space="preserve">']
-for line in info:
-    segs = "".join(f'<tspan class="{cls}">{html.escape(s)}</tspan>' if cls else html.escape(s) for s, cls in line)
-    out.append(f'<tspan x="{INFO_X:.0f}" dy="{LH}">{segs}</tspan>')
-out += ["</text>",
-        f'<circle class="live" cx="{dot_x:.1f}" cy="{base(STATUS_I) - FS * .32:.1f}" r="{FS * .3:.1f}" fill="{G}"/>',
-        f'<text x="{cmd_x:.1f}" y="{base(PROMPT_I)}" fill="{PALE}" xml:space="preserve">{html.escape(CMD)}</text>',
-        f'<text class="ans" x="{INFO_X}" y="{base(PROMPT_I + 1)}" fill="{RED}" xml:space="preserve">{html.escape(ANSWER)}</text>',
-        f'<g class="typer"><rect x="{cmd_x:.1f}" y="{base(PROMPT_I) - LH + 2}" width="{(len(CMD) + 1) * CW:.1f}" height="{LH + 4}" fill="{PANEL}"/>',
-        f'<rect class="cur" x="{cmd_x:.1f}" y="{base(PROMPT_I) - FS * .8:.1f}" width="{CW:.1f}" height="{FS:.0f}" fill="{G}"/></g>',
-        f'</g><rect width="100%" height="100%" rx="14" fill="url(#sl)"/></svg>']
-(HERE / "card.svg").write_text("\n".join(out), encoding="utf-8")
+for t in THEMES:
+    (HERE / f"{t}.svg").write_text(svg(t), encoding="utf-8")
 print(f"repos {len(repos)} commits {commits} claude {bot_commits} +{added} -{deleted} contributions {contributions}")
