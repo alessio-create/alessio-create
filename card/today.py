@@ -132,12 +132,12 @@ def svg(t):
            f"<style>@font-face{{font-family:JBMono;src:url(data:font/ttf;base64,{font}) format('truetype')}}text{{font-variant-ligatures:none}}"
            f".dot{{fill:{c['dot']}}}.key{{fill:{c['key']}}}.val{{fill:{c['val']}}}.head{{fill:{c['head']}}}"
            f".num{{fill:{c['num']}}}.add{{fill:{c['add']}}}.del{{fill:{c['dl']}}}"
-           # Every 5s a ripple runs down the portrait: each row swings sideways as it passes.
-           # The whole face also floats. Frame 0 is the still, whole face: viewers that freeze SVG images show it.
-           f".a{{fill:{c['art']};fill-opacity:.9;animation:wave 5s ease-in-out infinite}}"
-           f"@keyframes wave{{0%{{transform:none}}"
-           f"5%{{transform:translateX({CW * 1.5}px)}}10%{{transform:translateX(-{CW}px)}}"
-           "15%,100%{transform:none}}"
+           # Glitch: a few rows jump sideways now and then (each on its own clock), and the whole face jolts.
+           # The face also floats. Frame 0 is the still, whole face: viewers that freeze SVG images show it.
+           f".a{{fill:{c['art']};fill-opacity:.9}}.rg{{animation:rg 7s steps(1) infinite}}"
+           f"@keyframes rg{{0%{{transform:translateX({CW * 3}px)}}2%{{transform:translateX(-{CW * 2}px)}}4%,100%{{transform:none}}}}"
+           ".gl{animation:gl 6s infinite}"
+           "@keyframes gl{0%,90%,100%{transform:none}91%{transform:translateX(6px)}93%{transform:translateX(-4px)}95%{transform:none}}"
            ".float{animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}"
            # Status dot pulses. The prompt "types" CMD: a background-coloured cover and the cursor slide right
            # together one char per step, uncovering the text; hold, slide back (erase), every 8s.
@@ -149,12 +149,14 @@ def svg(t):
            f"20%,85%{{transform:translateX({len(CMD) * CW}px)}}85%{{animation-timing-function:steps(8,end)}}"
            "92%,100%{transform:none}}"
            "@keyframes blink{50%{opacity:0}}"
-           "@media (prefers-reduced-motion:reduce){.a,.float,.live,.typer,.cur{animation:none}}</style>",
+           "@media (prefers-reduced-motion:reduce){.rg,.gl,.float,.live,.typer,.cur{animation:none}}</style>",
            f'<rect width="100%" height="100%" rx="14" fill="{c["bg"]}"/>']
-    out.append('<g class="float">')
-    out += [f'<text class="a" x="{ART_X}" y="{PAD + (i + 1) * LH}" xml:space="preserve" '
-            f'style="animation-delay:{300 + i * 70}ms">{html.escape(l) or " "}</text>' for i, l in enumerate(art)]
-    out.append("</g>")
+    GLITCH = {3: (1.3, 7), 8: (3.1, 9), 13: (4.4, 6.5), 19: (5.7, 11), 23: (2.2, 8)}   # row: (delay s, period s)
+    out.append('<g class="float"><g class="gl">')
+    for i, l in enumerate(art):
+        cls, st = ("a rg", f' style="animation-delay:{GLITCH[i][0]}s;animation-duration:{GLITCH[i][1]}s"') if i in GLITCH else ("a", "")
+        out.append(f'<text class="{cls}"{st} x="{ART_X}" y="{PAD + (i + 1) * LH}" xml:space="preserve">{html.escape(l) or " "}</text>')
+    out.append("</g></g>")
     out.append(f'<text x="{INFO_X:.0f}" y="{info_top}" xml:space="preserve">')
     for line in info:
         segs = "".join(f'<tspan class="{cls}">{html.escape(s)}</tspan>' if cls else html.escape(s) for s, cls in line)
