@@ -79,113 +79,154 @@ for m in months:                                   # merged PRs per month (searc
     prs[m] = r["total_count"]
     time.sleep(2.2)
 
-# ---- layout ----
+# ---- layout: a terminal window, the way CLI tools greet you ----
 n = lambda x: f"{x:,}"
-CW, LH, FS = 9.6, 22, 16                           # JetBrains Mono advance, line height, font size
-COL = 50                                           # characters per info column
+CW, LH, FS = 9.6, 22, 16                           # JetBrains Mono advance (0.6em), line height, font size
+BOX = 1.32                                          # block and box glyphs span the full 1.32em: rows touch at this line height
+COL = 46                                            # characters inside each box
 
-def row(key, value, w=COL):
-    dots = "." * max(1, w - len(key) - len(value) - 6)
-    return [(". ", "dot"), (key, "key"), (": ", "dot"), (dots, "dot"), (" ", ""), (value, "val")]
+# "BUILDER" in a solid block-letter terminal banner (figlet "ANSI Regular" style), built letter by letter
+GLYPHS = {
+    "B": ["██████  ", "██   ██ ", "██████  ", "██   ██ ", "██████  "],
+    "U": ["██    ██ ", "██    ██ ", "██    ██ ", "██    ██ ", " ██████  "],
+    "I": ["██ ", "██ ", "██ ", "██ ", "██ "],
+    "L": ["██      ", "██      ", "██      ", "██      ", "███████ "],
+    "D": ["██████  ", "██   ██ ", "██   ██ ", "██   ██ ", "██████  "],
+    "E": ["███████ ", "██      ", "█████   ", "██      ", "███████ "],
+    "R": ["██████  ", "██   ██ ", "██████  ", "██   ██ ", "██   ██ "],
+}
+BANNER = ["".join(GLYPHS[ch][r] for ch in "BUILDER").rstrip() for r in range(5)]
+CELL_W, CELL_H = 15, 30                             # one terminal cell, 1:2 like a real terminal
+BW = max(map(len, BANNER)) * CELL_W
 
-def title(t, w=COL):
-    return [("- ", "dot"), (t, "head"), (" " + "─" * (w - 3 - len(t)), "dot")]
+def banner_svg(c):
+    """Each run of blocks is one crisp rect (no glyph seams): a soft offset shadow, then the shimmering face."""
+    runs = []
+    for r, line in enumerate(BANNER):
+        col = 0
+        while col < len(line):
+            if line[col] == "█":
+                start = col
+                while col < len(line) and line[col] == "█": col += 1
+                runs.append((BX + start * CELL_W, B_TOP + r * CELL_H, (col - start) * CELL_W))
+            else:
+                col += 1
+    shadow = "".join(f'<rect x="{x + 5:.0f}" y="{y + 5:.0f}" width="{w}" height="{CELL_H}" fill="{c["frame"]}"/>' for x, y, w in runs)
+    face = "".join(f'<rect x="{x:.0f}" y="{y:.0f}" width="{w}" height="{CELL_H}"/>' for x, y, w in runs)
+    return f'<g opacity=".55">{shadow}</g><g fill="url(#sh)" shape-rendering="crispEdges">{face}</g>'
+
+
+def row(key, value):
+    dots = "." * max(1, COL - len(key) - len(value) - 6)
+    return [("", ""), (key, "key"), (": ", "dot"), (dots, "dot"), (" ", ""), (value, "val")]
 
 def stat(key, value, cls="num"):
-    return [(". ", "dot"), (key, "key"), (": ", "dot"), (value, cls)]
+    return [("", ""), (key, "key"), (": ", "dot"), (value, cls)]
 
-STATUS = "open for new builds"
+def box(name, lines):
+    """A rounded terminal box drawn with box characters: ╭─ name ──╮ │ … │ ╰──╯ (inner width COL)."""
+    top = [("╭─ ", "frame"), (name, "head"), (" " + "─" * (COL - len(name) - 1) + "╮", "frame")]
+    body = []
+    for l in lines:
+        used = sum(len(s) for s, _ in l)
+        body.append([("│ ", "frame")] + l + [(" " * max(0, COL - used) + " │", "frame")])
+    return [top] + body + [[("╰" + "─" * (COL + 2) + "╯", "frame")]]
+
+STATUS = "● open for new builds"
 PROMPT, CMD = "alessio@builder:~$ ", 'claude "build what\'s next"'
-left = [
-    title("System"),
+left = box("System", [
     row("OS", "Claude Code"),
     row("Uptime", "shipping since 2021"),
     row("Host", "Palermo, Italy"),
-    row("Kernel", "performance marketer -> AI builder"),
+    row("Kernel", "marketer -> AI builder"),
     row("IDE", "Claude Code, Codex, Lovable"),
-    row("Languages.Agents", "skills, hooks, MCP"),
-    row("Stack.Automation", "n8n, Make"),
-    row("Stack.Ship", "Supabase, Vercel"),
-    row("Languages.Spoken", "English, Italian"),
-]
-right = [
-    title("Contact"),
-    row("Website", "alessiodaleo.xyz"),
-    row("LinkedIn", "alessiodaleo"),
-    row("Status", "  " + STATUS),                  # the two spaces hold the pulsing dot
-    [],
-    title("GitHub Stats"),
+    row("Agents", "skills, hooks, MCP"),
+    row("Automation", "n8n, Make"),
+    row("Ship", "Supabase, Vercel"),
+    row("Languages", "English, Italian"),
+    row("Status", STATUS)[:-1] + [("● ", "add live"), (STATUS[2:], "val")],
+])
+right = box("GitHub", [
     stat("Repos", n(v["repositories"]["totalCount"])) + [(" | ", "dot")] + stat("PRs merged", n(v["pullRequests"]["totalCount"]))[1:],
     stat("Commits", n(commits)) + [(" | ", "dot")] + stat("by Claude", n(bot_commits))[1:],
     stat("Contributions", n(contributions)),
-    stat("Lines of Code", n(added - deleted)) + [(" (", "dot"), ("+" + n(added), "add"), (" ", ""), ("-" + n(deleted), "del"), (")", "dot")],
-]
+    stat("Lines of code", n(added - deleted)),
+    stat("Diff", "+" + n(added), "add") + [(" ", ""), ("-" + n(deleted), "del")],
+]) + box("Contact", [
+    row("Website", "alessiodaleo.xyz"),
+    row("LinkedIn", "alessiodaleo"),
+    row("Instagram", "@alessiodaleo_ai"),
+])
 
 W, PAD = 1100, 48
-X1, X2 = PAD, W - PAD - COL * CW
-TITLE_Y, SUB_Y = 184, 230
-GRID_Y = 276                                       # first info baseline
-rows_h = max(len(left), len(right)) * LH
-PROMPT_Y = GRID_Y + rows_h + 30
-H = PROMPT_Y + 40
+BAR = 40                                            # window title bar
+BX = (W - BW) / 2
+B_TOP = BAR + 44                                    # top of the banner's first row
+SUB_Y = B_TOP + len(BANNER) * CELL_H + 44
+GRID_TOP = SUB_Y + 30                               # top of the boxes
+BOXW = (COL + 4) * CW
+X1, X2 = PAD, W - PAD - BOXW
+ROWS = max(len(left), len(right))
+PROMPT_Y = GRID_TOP + ROWS * FS * BOX + 40
+H = int(PROMPT_Y + 32)
 font = base64.b64encode((HERE / "mono.ttf").read_bytes()).decode()
 
-THEMES = {   # base = the word's own colour; the band is the site's blue -> yellow -> red sweep
-    "dark":  dict(bg="#0E0F13", line="#262A35", base="#F6F2E7", dot="#5B616E", key="#5B9BF5", val="#F6F2E7",
-                  head="#F6F2E7", num="#E8F04B", add="#7FD88F", dl="#E7302F", muted="#8B919E"),
-    "light": dict(bg="#F6F2E7", line="#DDD5C2", base="#0E0F13", dot="#9A968A", key="#0F5FCC", val="#0E0F13",
-                  head="#0E0F13", num="#0A3E8C", add="#1E7A34", dl="#C4231F", muted="#6B6658"),
+THEMES = {   # base = the banner's own colour; the band is the site's blue -> yellow -> red sweep
+    "dark":  dict(bg="#0E0F13", bar="#16181F", line="#262A35", base="#F6F2E7", dot="#5B616E", key="#5B9BF5", val="#F6F2E7",
+                  head="#F6F2E7", num="#E8F04B", add="#7FD88F", dl="#E7302F", muted="#8B919E", frame="#3A4150"),
+    "light": dict(bg="#F6F2E7", bar="#EFE9DA", line="#DDD5C2", base="#0E0F13", dot="#9A968A", key="#0F5FCC", val="#0E0F13",
+                  head="#0E0F13", num="#0A3E8C", add="#1E7A34", dl="#C4231F", muted="#6B6658", frame="#B8AF9A"),
 }
-WORD, WFS = "BUILDER", 168
-WW = len(WORD) * WFS * .6                          # width of the word in a monospace font
-WX = (W - WW) / 2
 
-def info_text(col, x):
-    out = [f'<text x="{x:.0f}" y="{GRID_Y - LH}" font-size="{FS}" xml:space="preserve">']
-    for line in col:
-        segs = "".join(f'<tspan class="{k}">{html.escape(s)}</tspan>' if k else html.escape(s) for s, k in line)
-        out.append(f'<tspan x="{x:.0f}" dy="{LH}">{segs or " "}</tspan>')
+def lines_text(lines, x, top, size, lh, classes=True, fill=None):
+    """One <text> per block of lines; each line a tspan at the same x, lh apart. top = top of the first row."""
+    asc = size * 1.02                               # baseline sits 1.02em below the row top (font ascent)
+    out = [f'<text x="{x:.1f}" y="{top + asc - lh:.1f}" font-size="{size}" xml:space="preserve"'
+           + (f' fill="{fill}"' if fill else "") + ">"]
+    for line in lines:
+        if isinstance(line, str):
+            segs = html.escape(line)
+        else:
+            segs = "".join(f'<tspan class="{k}">{html.escape(s)}</tspan>' if k else html.escape(s) for s, k in line)
+        out.append(f'<tspan x="{x:.1f}" dy="{lh:.2f}">{segs or " "}</tspan>')
     return "".join(out) + "</text>"
 
 def svg(t):
     c = THEMES[t]
-    status_i = next(i for i, l in enumerate(right) if ("Status", "key") in l)
-    dot_x = X2 + (COL - 1 - len(STATUS) - 2 + .5) * CW
-    dot_y = GRID_Y + status_i * LH - FS * .32
     cmd_x = PAD + len(PROMPT) * CW
-    cur_x = WX + WW + 14
     css = (f"@font-face{{font-family:JBMono;src:url(data:font/ttf;base64,{font}) format('truetype')}}text{{font-variant-ligatures:none}}"
-           + "".join(f".{k}{{fill:{c[k]}}}" for k in ("dot", "key", "val", "head", "num", "add")) + f".del{{fill:{c['dl']}}}"
-           + ".live{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.25}}"
+           + "".join(f".{k}{{fill:{c[k]}}}" for k in ("dot", "key", "val", "head", "num", "add", "frame")) + f".del{{fill:{c['dl']}}}"
            + ".blink{animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:0}}"
+           + ".live{animation:live 2s ease-in-out infinite}@keyframes live{50%{fill-opacity:.25}}"
            + f".typer{{animation:move 8s infinite}}@keyframes move{{0%{{transform:none;animation-timing-function:steps({len(CMD)},end)}}"
            + f"20%,85%{{transform:translateX({len(CMD) * CW}px)}}85%{{animation-timing-function:steps(8,end)}}92%,100%{{transform:none}}}}"
-           + "@media (prefers-reduced-motion:reduce){.live,.blink,.typer{animation:none}}")
-    # shimmer: a gradient 3x the word's width; a narrow blue/yellow/red band slides across it (as on alessiodaleo.xyz)
-    grad = (f'<linearGradient id="sh" gradientUnits="userSpaceOnUse" x1="{WX:.0f}" y1="0" x2="{WX + 3 * WW:.0f}" y2="0">'
+           + "@media (prefers-reduced-motion:reduce){.blink,.typer,.live{animation:none}}")
+    # shimmer, as on alessiodaleo.xyz: a gradient 3x the banner's width; a narrow blue/yellow/red band slides across it
+    grad = (f'<linearGradient id="sh" gradientUnits="userSpaceOnUse" x1="{BX:.0f}" y1="0" x2="{BX + 3 * BW:.0f}" y2="0">'
             f'<stop offset="0" stop-color="{c["base"]}"/><stop offset=".43" stop-color="{c["base"]}"/>'
             '<stop offset=".475" stop-color="#0F5FCC"/><stop offset=".5" stop-color="#E8F04B"/><stop offset=".525" stop-color="#E7302F"/>'
             f'<stop offset=".57" stop-color="{c["base"]}"/><stop offset="1" stop-color="{c["base"]}"/>'
-            f'<animateTransform attributeName="gradientTransform" type="translate" values="0 0;{-2 * WW:.0f} 0;{-2 * WW:.0f} 0" '
+            f'<animateTransform attributeName="gradientTransform" type="translate" values="0 0;{-2 * BW:.0f} 0;{-2 * BW:.0f} 0" '
             'keyTimes="0;.7;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1" dur="6s" repeatCount="indefinite"/></linearGradient>')
+    dots = "".join(f'<circle cx="{PAD - 20 + i * 20}" cy="{BAR / 2}" r="6" fill="{col}"/>'
+                   for i, col in enumerate(("#E7302F", "#E8F04B", "#7FD88F")))
+    sub = "AI builder · agents, automations, acquisition systems"
     return "\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-        f'font-family="JBMono, Consolas, Menlo, monospace" role="img" aria-label="BUILDER: {login} profile card with live GitHub stats">',
+        f'font-family="JBMono, Consolas, Menlo, monospace" role="img" aria-label="BUILDER: {login} terminal card with live GitHub stats">',
         f"<style>{css}</style><defs>{grad}</defs>",
         f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="14" fill="{c["bg"]}" stroke="{c["line"]}"/>',
-        f'<text x="{WX - 0.55 * WFS:.0f}" y="{TITLE_Y - 8}" font-size="{WFS * .55:.0f}" fill="{c["key"]}">&gt;</text>',
-        f'<text x="{WX:.0f}" y="{TITLE_Y}" font-size="{WFS}" fill="url(#sh)">{WORD}</text>',
-        f'<rect class="blink" x="{cur_x:.0f}" y="{TITLE_Y - WFS * .72:.0f}" width="{WFS * .45:.0f}" height="{WFS * .74:.0f}" fill="{c["key"]}"/>',
-        f'<text x="{W / 2:.0f}" y="{SUB_Y}" text-anchor="middle" font-size="15" fill="{c["muted"]}">'
-        f'github@{login} · AI builder · agents, automations, acquisition systems</text>',
-        f'<line x1="{PAD}" y1="{SUB_Y + 18}" x2="{W - PAD}" y2="{SUB_Y + 18}" stroke="{c["line"]}"/>',
-        info_text(left, X1), info_text(right, X2),
-        f'<circle class="live" cx="{dot_x:.1f}" cy="{dot_y:.1f}" r="{FS * .3:.1f}" fill="{c["add"]}"/>',
-        f'<line x1="{PAD}" y1="{PROMPT_Y - 26}" x2="{W - PAD}" y2="{PROMPT_Y - 26}" stroke="{c["line"]}"/>',
-        f'<text x="{PAD}" y="{PROMPT_Y}" font-size="{FS}" xml:space="preserve"><tspan class="key">alessio@builder</tspan>'
+        f'<path d="M.5 {BAR}V14.5A14 14 0 0 1 14.5 .5H{W - 14.5}A14 14 0 0 1 {W - .5} 14.5V{BAR}Z" fill="{c["bar"]}"/>',
+        f'<line x1="0" y1="{BAR}" x2="{W}" y2="{BAR}" stroke="{c["line"]}"/>', dots,
+        f'<text x="{W / 2:.0f}" y="{BAR / 2 + 5}" text-anchor="middle" font-size="13" fill="{c["muted"]}">alessio@builder: ~ (zsh)</text>',
+        banner_svg(c),
+        f'<text x="{W / 2:.0f}" y="{SUB_Y:.0f}" text-anchor="middle" font-size="15" fill="{c["muted"]}">{html.escape(sub)}</text>',
+        lines_text(left, X1, GRID_TOP, FS, FS * BOX),
+        lines_text(right, X2, GRID_TOP, FS, FS * BOX),
+        f'<text x="{PAD}" y="{PROMPT_Y:.0f}" font-size="{FS}" xml:space="preserve"><tspan class="key">alessio@builder</tspan>'
         f'<tspan class="dot">:</tspan><tspan class="num">~</tspan><tspan class="dot">$ </tspan></text>',
-        f'<text x="{cmd_x:.1f}" y="{PROMPT_Y}" font-size="{FS}" class="val" xml:space="preserve">{html.escape(CMD)}</text>',
-        f'<g class="typer"><rect x="{cmd_x:.1f}" y="{PROMPT_Y - LH + 4}" width="{(len(CMD) + 1) * CW:.1f}" height="{LH + 4}" fill="{c["bg"]}"/>',
+        f'<text x="{cmd_x:.1f}" y="{PROMPT_Y:.0f}" font-size="{FS}" class="val" xml:space="preserve">{html.escape(CMD)}</text>',
+        f'<g class="typer"><rect x="{cmd_x:.1f}" y="{PROMPT_Y - LH + 4:.0f}" width="{(len(CMD) + 1) * CW:.1f}" height="{LH + 4}" fill="{c["bg"]}"/>',
         f'<rect class="blink" x="{cmd_x:.1f}" y="{PROMPT_Y - FS * .8:.1f}" width="{CW:.1f}" height="{FS:.0f}" fill="{c["key"]}"/></g>',
         "</svg>"])
 
