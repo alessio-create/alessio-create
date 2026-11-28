@@ -1,4 +1,4 @@
-# Draws the profile card (card/dark.svg, card/light.svg): who I am, what I did, live GitHub stats.
+# Draws the neofetch-style profile card (card/dark.svg, card/light.svg) with live GitHub stats.
 # Needs GH_TOKEN: a classic token with `repo` + `read:user`, so private repos are counted.
 # Runs daily from .github/workflows/card.yml. Locally: GH_TOKEN=$(gh auth token) py card/today.py
 import base64, datetime, html, json, os, sys, time, urllib.request
@@ -59,72 +59,117 @@ for r in repos:
             added += sum(w["a"] for w in s["weeks"])
             deleted += sum(w["d"] for w in s["weeks"])
 
-# ---- card ----
-# Who I am, what I did, live GitHub stats. Moving parts: one line types my skills on a loop, the status dot pulses.
+# ---- layout ----
+W = 54  # characters in the info column
 n = lambda x: f"{x:,}"
-NAME, ROLE, STATUS = "Alessio D'Aleo", "AI Builder · Palermo, Italy", "open for new builds"
-SKILLS = ["building AI agents", "automating operations", "shipping websites that convert", "connecting tools via MCP"]
-TILES = [("25+", "law firms served"), ("16", "websites in 3 months"), ("12", "AI agents in one team"),
-         (n(v["pullRequests"]["totalCount"]), "pull requests merged")]   # the last tile is live
-STATS = (f"GitHub · {n(v['repositories']['totalCount'])} repos · {n(commits)} commits (+{n(bot_commits)} by Claude)"
-         f" · {n(added - deleted)} lines of code · {n(contributions)} contributions")
 
-THEMES = {
-    "dark":  dict(bg="#0E0F13", tile="#161820", line="#262A35", text="#F6F2E7", muted="#8B919E", accent="#5B9BF5", live="#7FD88F"),
-    "light": dict(bg="#F6F2E7", tile="#EFE9DA", line="#DDD5C2", text="#0E0F13", muted="#6B6658", accent="#0F5FCC", live="#1E7A34"),
-}
-W, H, PAD, GAP = 1000, 330, 32, 16
+def row(key, value):
+    dots = "." * max(1, W - len(key) - len(value) - 6)
+    return [(". ", "dot"), (key, "key"), (": ", "dot"), (dots, "dot"), (" ", ""), (value, "val")]
+
+def title(t, top=False):  # every line is W-1 characters wide
+    lead = "" if top else "- "
+    return [(lead, "dot"), (t, "head"), (" " + "─" * (W - 2 - len(lead) - len(t)), "dot")]
+
+def stat(key, value, cls="num"):
+    return [(". ", "dot"), (key, "key"), (": ", "dot"), (value, cls)]
+
+blank = [(".", "dot")]
+STATUS = "open for new builds"
+PROMPT, CMD = "alessio@builder:~$ ", 'claude "build what\'s next"'  # CMD types itself, then erases
+info = [
+    title("github@" + login, top=True),
+    row("OS", "Claude Code"),
+    row("Uptime", "shipping since 2021"),
+    row("Host", "Palermo, Italy"),
+    row("Kernel", "performance marketer -> AI builder"),
+    row("IDE", "Claude Code, Codex, Lovable"),
+    blank,
+    row("Languages.Programming", "English, Italian"),
+    row("Languages.Agents", "skills, hooks, MCP"),
+    row("Stack.Automation", "n8n, Make"),
+    row("Stack.Ship", "Supabase, Vercel"),
+    blank,
+    title("Contact"),
+    row("Website", "alessiodaleo.xyz"),
+    row("LinkedIn", "alessiodaleo"),
+    row("Instagram", "@alessiodaleo_ai"),
+    row("Status", "  " + STATUS),  # the two spaces hold the pulsing dot, drawn as a circle
+    blank,
+    title("GitHub Stats"),
+    stat("Repos", n(v["repositories"]["totalCount"])) + [(" | ", "dot")] + stat("PRs merged", n(v["pullRequests"]["totalCount"]))[1:],
+    stat("Commits", n(commits)) + [(" | ", "dot")] + stat("by Claude", n(bot_commits))[1:],
+    stat("Contributions", n(contributions)),
+    stat("Lines of Code", n(added - deleted)) + [(" ( ", "dot"), (n(added) + "++", "add"), (", ", "dot"),
+        (n(deleted) + "--", "del"), (" )", "dot")],
+    blank,
+    [("alessio@builder", "key"), (":", "dot"), ("~", "num"), ("$ ", "dot")],
+]
+STATUS_I = next(i for i, l in enumerate(info) if ("Status", "key") in l)
+PROMPT_I = len(info) - 1
+
+art = (HERE / "art.txt").read_text(encoding="utf-8").splitlines()
+FS, LH, CW = 16, 20, 9.6          # font size, line height, JetBrains Mono advance (0.6em)
+ART_X, PAD = 28, 28
+INFO_X = ART_X + max(map(len, art)) * CW + 36
+rows = max(len(art), len(info))
+width = round(INFO_X + W * CW + PAD)
+height = rows * LH + PAD * 2
+info_top = PAD + (rows - len(info)) // 2 * LH   # center the info column against the art
+
 font = base64.b64encode((HERE / "mono.ttf").read_bytes()).decode()
-TYPE_FS, CYCLE = 18, 4 * len(SKILLS)          # each phrase owns a 4s window: type, hold, erase
-TCW = TYPE_FS * .6
-TX, TY = PAD + 2.4 * TCW, 148                 # phrases start after "> "
-
-def typing(c):
-    """Phrase k shows only in its window; a bg-coloured cover + cursor slide right one char per step to reveal it."""
-    css, out = [], []
-    for k, p in enumerate(SKILLS):
-        L = len(p)
-        a0 = k * 25                                   # one shared 16s timeline, no delays: phrase k owns [a0, a0+25)%
-        vis = (f"0%,24.9%{{opacity:1}}25%,100%{{opacity:0}}" if k == 0 else
-               f"0%,{a0 - .1}%{{opacity:0}}{a0}%,{a0 + 24.9}%{{opacity:1}}{a0 + 25}%,100%{{opacity:0}}")
-        css.append(f".w{k}{{animation:w{k} {CYCLE}s infinite}}@keyframes w{k}{{{vis}}}"
-                   f".m{k}{{animation:m{k} {CYCLE}s infinite}}"
-                   f"@keyframes m{k}{{0%,{a0}%{{transform:none;animation-timing-function:steps({L},end)}}"
-                   f"{a0 + 12}%,{a0 + 21}%{{transform:translateX({L * TCW:.1f}px);animation-timing-function:steps({L},end)}}"
-                   f"{a0 + 24.9}%,100%{{transform:none}}}}")
-        out.append(f'<g class="w{k}"><text x="{TX:.1f}" y="{TY}" font-size="{TYPE_FS}" fill="{c["text"]}">{html.escape(p)}</text>'
-                   f'<g class="m{k}"><rect x="{TX:.1f}" y="{TY - 20}" width="{(L + 1) * TCW:.1f}" height="28" fill="{c["bg"]}"/>'
-                   f'<rect class="cur" x="{TX:.1f}" y="{TY - 15}" width="{TCW:.1f}" height="19" fill="{c["accent"]}"/></g></g>')
-    return "".join(css), "".join(out)
+THEMES = {
+    "dark":  dict(bg="#0E0F13", art="#F6F2E7", dot="#5B616E", key="#5B9BF5", val="#F6F2E7", head="#F6F2E7",
+                  num="#E8F04B", add="#7FD88F", dl="#E7302F"),
+    "light": dict(bg="#F6F2E7", art="#0E0F13", dot="#9A968A", key="#0F5FCC", val="#0E0F13", head="#0E0F13",
+                  num="#0A3E8C", add="#1E7A34", dl="#C4231F"),
+}
 
 def svg(t):
     c = THEMES[t]
-    tcss, tsvg = typing(c)
-    tw = (W - 2 * PAD - 3 * GAP) / 4
-    tiles = "".join(
-        f'<rect x="{PAD + i * (tw + GAP):.1f}" y="182" width="{tw:.1f}" height="88" rx="10" fill="{c["tile"]}" stroke="{c["line"]}"/>'
-        f'<text x="{PAD + i * (tw + GAP) + 18:.1f}" y="226" font-size="30" fill="{c["accent"]}">{html.escape(num)}</text>'
-        f'<text x="{PAD + i * (tw + GAP) + 18:.1f}" y="253" font-size="13" fill="{c["muted"]}">{html.escape(label)}</text>'
-        for i, (num, label) in enumerate(TILES))
-    pill_w = len(STATUS) * 8.4 + 52
-    return "\n".join([
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-        f'font-family="JBMono, Consolas, Menlo, monospace" role="img" aria-label="{NAME}, {ROLE}">',
-        f"<style>@font-face{{font-family:JBMono;src:url(data:font/ttf;base64,{font}) format('truetype')}}"
-        f"text{{font-variant-ligatures:none}}{tcss}"
-        ".cur{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}"
-        ".live{animation:pulse 2s ease-in-out infinite}@keyframes pulse{50%{opacity:.3}}"
-        "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>",
-        f'<rect width="100%" height="100%" rx="16" fill="{c["bg"]}" stroke="{c["line"]}"/>',
-        f'<text x="{PAD}" y="74" font-size="32" fill="{c["text"]}">{html.escape(NAME)}</text>',
-        f'<text x="{PAD}" y="106" font-size="16" fill="{c["muted"]}">{html.escape(ROLE)}</text>',
-        f'<text x="{PAD}" y="{TY}" font-size="{TYPE_FS}" fill="{c["accent"]}">&gt;</text>', tsvg,
-        f'<rect x="{W - PAD - pill_w:.0f}" y="44" width="{pill_w:.0f}" height="34" rx="17" fill="{c["tile"]}" stroke="{c["line"]}"/>',
-        f'<circle class="live" cx="{W - PAD - pill_w + 22:.0f}" cy="61" r="5" fill="{c["live"]}"/>',
-        f'<text x="{W - PAD - pill_w + 36:.0f}" y="66" font-size="14" fill="{c["text"]}">{STATUS}</text>',
-        tiles,
-        f'<text x="{PAD}" y="306" font-size="13" fill="{c["muted"]}">{html.escape(STATS)}</text>',
-        "</svg>"])
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
+           f'font-family="JBMono, Consolas, Menlo, monospace" font-size="{FS}" role="img" aria-label="{login} profile card">',
+           f"<style>@font-face{{font-family:JBMono;src:url(data:font/ttf;base64,{font}) format('truetype')}}text{{font-variant-ligatures:none}}"
+           f".dot{{fill:{c['dot']}}}.key{{fill:{c['key']}}}.val{{fill:{c['val']}}}.head{{fill:{c['head']}}}"
+           f".num{{fill:{c['num']}}}.add{{fill:{c['add']}}}.del{{fill:{c['dl']}}}"
+           # Every 5s a ripple runs down the portrait: each row swings sideways as it passes.
+           # The whole face also floats. Frame 0 is the still, whole face: viewers that freeze SVG images show it.
+           f".a{{fill:{c['art']};fill-opacity:.9;animation:wave 5s ease-in-out infinite}}"
+           f"@keyframes wave{{0%{{transform:none}}"
+           f"5%{{transform:translateX({CW * 1.5}px)}}10%{{transform:translateX(-{CW}px)}}"
+           "15%,100%{transform:none}}"
+           ".float{animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}"
+           # Status dot pulses. The prompt "types" CMD: a background-coloured cover and the cursor slide right
+           # together one char per step, uncovering the text; hold, slide back (erase), every 8s.
+           f".live{{fill:{c['add']};animation:pulse 2s ease-in-out infinite}}"
+           "@keyframes pulse{50%{opacity:.25}}"
+           f".cmd{{fill:{c['val']}}}.typer{{animation:move 8s infinite}}"
+           f".cur{{fill:{c['key']};animation:blink 1s steps(1) infinite}}"
+           f"@keyframes move{{0%{{transform:none;animation-timing-function:steps({len(CMD)},end)}}"
+           f"20%,85%{{transform:translateX({len(CMD) * CW}px)}}85%{{animation-timing-function:steps(8,end)}}"
+           "92%,100%{transform:none}}"
+           "@keyframes blink{50%{opacity:0}}"
+           "@media (prefers-reduced-motion:reduce){.a,.float,.live,.typer,.cur{animation:none}}</style>",
+           f'<rect width="100%" height="100%" rx="14" fill="{c["bg"]}"/>']
+    out.append('<g class="float">')
+    out += [f'<text class="a" x="{ART_X}" y="{PAD + (i + 1) * LH}" xml:space="preserve" '
+            f'style="animation-delay:{300 + i * 70}ms">{html.escape(l) or " "}</text>' for i, l in enumerate(art)]
+    out.append("</g>")
+    out.append(f'<text x="{INFO_X:.0f}" y="{info_top}" xml:space="preserve">')
+    for line in info:
+        segs = "".join(f'<tspan class="{cls}">{html.escape(s)}</tspan>' if cls else html.escape(s) for s, cls in line)
+        out.append(f'<tspan x="{INFO_X:.0f}" dy="{LH}">{segs}</tspan>')
+    out.append("</text>")
+    base = lambda i: info_top + (i + 1) * LH                 # baseline of info row i
+    dot_x = INFO_X + (W - 1 - len(STATUS) - 2 + 0.5) * CW    # first of the two spaces before STATUS
+    cmd_x = INFO_X + len(PROMPT) * CW
+    out += [f'<circle class="live" cx="{dot_x:.1f}" cy="{base(STATUS_I) - FS * .32:.1f}" r="{FS * .3:.1f}"/>',
+            f'<text class="cmd" x="{cmd_x:.1f}" y="{base(PROMPT_I)}" xml:space="preserve">{html.escape(CMD)}</text>',
+            f'<g class="typer"><rect x="{cmd_x:.1f}" y="{base(PROMPT_I) - LH + 2}" width="{(len(CMD) + 1) * CW:.1f}" '
+            f'height="{LH}" fill="{c["bg"]}"/>',
+            f'<rect class="cur" x="{cmd_x:.1f}" y="{base(PROMPT_I) - FS * .8:.1f}" width="{CW:.1f}" height="{FS:.0f}"/></g>',
+            "</svg>"]
+    return "\n".join(out)
 
 for t in THEMES:
     (HERE / f"{t}.svg").write_text(svg(t), encoding="utf-8")

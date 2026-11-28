@@ -6,7 +6,7 @@ I design and build AI agents, automations and client-acquisition systems, with *
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="card/dark.svg">
-  <img src="card/light.svg" width="100%" alt="Alessio D'Aleo, AI Builder: what I did and live GitHub stats">
+  <img src="card/light.svg" width="100%" alt="Alessio D'Aleo, AI Builder: terminal card with ASCII portrait, stack and live GitHub stats">
 </picture>
 
 <p>
