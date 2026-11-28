@@ -123,8 +123,8 @@ right = [
 
 W, PAD = 1100, 48
 X1, X2 = PAD, W - PAD - COL * CW
-TITLE_Y, SUB_Y = 132, 176
-GRID_Y = 222                                       # first info baseline
+TITLE_Y, SUB_Y = 184, 230
+GRID_Y = 276                                       # first info baseline
 rows_h = max(len(left), len(right)) * LH
 PROMPT_Y = GRID_Y + rows_h + 30
 H = PROMPT_Y + 40
@@ -136,7 +136,7 @@ THEMES = {   # base = the word's own colour; the band is the site's blue -> yell
     "light": dict(bg="#F6F2E7", line="#DDD5C2", base="#0E0F13", dot="#9A968A", key="#0F5FCC", val="#0E0F13",
                   head="#0E0F13", num="#0A3E8C", add="#1E7A34", dl="#C4231F", muted="#6B6658"),
 }
-WORD, WFS = "BUILDER", 112
+WORD, WFS = "BUILDER", 168
 WW = len(WORD) * WFS * .6                          # width of the word in a monospace font
 WX = (W - WW) / 2
 
