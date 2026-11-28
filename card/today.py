@@ -92,7 +92,6 @@ info = [
     row("Languages.Agents", "skills, hooks, MCP"),
     row("Stack.Automation", "n8n, Make"),
     row("Stack.Ship", "Supabase, Vercel"),
-    row("Hobbies", "building in public"),
     blank,
     title("Contact"),
     row("Website", "alessiodaleo.xyz"),
