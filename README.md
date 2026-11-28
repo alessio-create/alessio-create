@@ -48,6 +48,20 @@ The kit from my workshop on building your own team of AI agents: Leo, the chief 
 </td>
 </tr>
 <tr>
+<td width="50%" valign="top">
+
+**[Open CRM](https://github.com/alessio-create/open-crm)** · open source<br>
+A sales CRM with pipeline, contacts, companies, tasks and forecasts, plus an MCP server with 9 tools so Claude can work your deals. React + Supabase, MIT: fork it.
+
+</td>
+<td width="50%" valign="top">
+
+**[Agent Sprint Board](https://github.com/alessio-create/agent-sprint-board)** · open source<br>
+An agile board (epics, backlog, sprints, kanban, UAT) that AI coding agents work through MCP: they take a ticket, move it, comment, send it to review. MIT: fork it.
+
+</td>
+</tr>
+<tr>
 <td colspan="2" valign="top">
 
 **[Claude Code OS](https://github.com/alessio-create/claude-code-os)** · open source<br>
