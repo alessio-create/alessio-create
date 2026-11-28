@@ -76,10 +76,16 @@ Two packs of Claude Code agents: a 12-agent marketing delivery team (`/deliver`)
 </td>
 </tr>
 <tr>
-<td colspan="2" valign="top">
+<td width="50%" valign="top">
 
 **[Site Starter](https://github.com/alessio-create/site-starter)** · open source<br>
 The way I build sites for professionals and local businesses, as a template: one content file, zero JavaScript, local SEO and AI-search data built in, WCAG 2.2 AA, three themes, and a `/site` Claude Code skill that turns a brief into a checked site.
+
+</td>
+<td width="50%" valign="top">
+
+**[Carousel Kit](https://github.com/alessio-create/carousel-kit)** · open source<br>
+Instagram slides and LinkedIn PDFs from HTML templates, with checks a designer would do: contrast on the real pixels, text overflow, the thumbnail test. Plus a `/carousel` skill that writes, renders and checks, then waits for your approval.
 
 </td>
 </tr>
