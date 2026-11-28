@@ -62,10 +62,16 @@ An agile board (epics, backlog, sprints, kanban, UAT) that AI coding agents work
 </td>
 </tr>
 <tr>
-<td colspan="2" valign="top">
+<td width="50%" valign="top">
 
 **[Claude Code OS](https://github.com/alessio-create/claude-code-os)** · open source<br>
 The setup I run my own work on. Memory that writes itself at the end of each session, agents that learn from their own mistakes, skills that improve with real use.
+
+</td>
+<td width="50%" valign="top">
+
+**[Agent Team Kit](https://github.com/alessio-create/agent-team-kit)** · open source<br>
+Two packs of Claude Code agents: a 12-agent marketing delivery team (`/deliver`) and a weekly content team (`/content-week`). They draft, review each other's work and wait for your approval at every gate.
 
 </td>
 </tr>
