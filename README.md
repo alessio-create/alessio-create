@@ -1,6 +1,6 @@
-# Alessio D'Aleo · AI Builder
+# Hi! I'm Alessio 👋
 
-I design and build AI agents, automations and client-acquisition systems, with **Claude Code**, **Codex**, **Lovable**, **n8n** and **Make**. Much of it runs in production for Italian law firms.
+Nice to have you here. I design and build AI agents, automations and client-acquisition systems, with **Claude Code**, **Codex**, **Lovable**, **n8n** and **Make**. Much of it runs in production for Italian law firms.
 
 **Open for new builds:** I help teams put AI to work in their daily operations.
 
