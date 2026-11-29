@@ -1,6 +1,6 @@
 # Hi! I'm Alessio 👋
 
-Nice to have you here. I design and build AI agents, automations and client-acquisition systems, with **Claude Code**, **Codex**, **Lovable**, **n8n** and **Make**. Much of it runs in production for Italian law firms.
+Nice to have you here. I design and build AI agents, automations and client-acquisition systems, with **Claude Code**, **Codex**, and **n8n**.
 
 **Open for new builds:** I help teams put AI to work in their daily operations.
 
