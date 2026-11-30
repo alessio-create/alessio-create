@@ -65,7 +65,7 @@ An agile board (epics, backlog, sprints, kanban, UAT) that AI coding agents work
 <td width="50%" valign="top">
 
 **[Claude Code OS](https://github.com/alessio-create/claude-code-os)** · open source<br>
-The setup I run my own work on. Memory that writes itself at the end of each session, agents that learn from their own mistakes, skills that improve with real use.
+The setup I run my own work on. Memory that writes itself at the end of each session, agents that learn from their own mistakes, skills that improve with real use. It also ships the skills I use with clients: pre-call research, a weekly nurture engine, a content quality gate and brief-to-proposal.
 
 </td>
 <td width="50%" valign="top">
