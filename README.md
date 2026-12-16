@@ -19,6 +19,18 @@ Nice to have you here. I design and build AI agents, automations and client-acqu
 
 <table>
 <tr>
+<td colspan="2" valign="top">
+
+### ⭐ [Funnelplan](https://github.com/alessio-create/funnelplan) · new, open source
+
+**Map a funnel, write every step, and see where it breaks.** A customer journey becomes a map you plan, write, check and simulate, with Claude in the map. Health finds dead ends and emails that reach people who never opted in; Simulate shows where people drop out; Copy as prompt sends the pages to Lovable, v0, Bolt or Cursor. Runs on your computer, MIT.<br>
+→ [Try it in your browser](https://alessio-create.github.io/funnelplan/) · [Install as a Claude Code plugin](https://github.com/alessio-create/funnelplan#install)
+
+<a href="https://github.com/alessio-create/funnelplan"><img src="https://raw.githubusercontent.com/alessio-create/funnelplan/main/docs/images/hero.png" alt="A customer journey mapped in Funnelplan" width="100%"></a>
+
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 **Studio OS** · the operating system of a law firm<br>
