@@ -31,6 +31,18 @@ Nice to have you here. I design and build AI agents, automations and client-acqu
 </td>
 </tr>
 <tr>
+<td colspan="2" valign="top">
+
+### 🎨 [creative-kit](https://github.com/alessio-create/creative-kit) · new, open source
+
+**200 social and ad creatives, as code.** Proven layouts for posts and ads, from offer banners to carousel slides and charts drawn from your numbers. Each one says which channels it suits and why, and an MCP server lets your AI agent list them, read one as a reference and render it with your words and brand. MIT.<br>
+→ [Browse the catalog](https://github.com/alessio-create/creative-kit/tree/main/catalog) · [Install for your agent](https://github.com/alessio-create/creative-kit#install)
+
+<a href="https://github.com/alessio-create/creative-kit/tree/main/catalog"><img src="https://raw.githubusercontent.com/alessio-create/creative-kit/main/docs/media/hero.jpg" alt="12 of the 200 creatives in creative-kit" width="100%"></a>
+
+</td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 
 **Studio OS** · the operating system of a law firm<br>
@@ -88,16 +100,10 @@ Two packs of Claude Code agents: a 12-agent marketing delivery team (`/deliver`)
 </td>
 </tr>
 <tr>
-<td width="50%" valign="top">
+<td colspan="2" valign="top">
 
 **[Site Starter](https://github.com/alessio-create/site-starter)** · open source<br>
 The way I build sites for professionals and local businesses, as a template: one content file, zero JavaScript, local SEO and AI-search data built in, WCAG 2.2 AA, three themes, and a `/site` Claude Code skill that turns a brief into a checked site.
-
-</td>
-<td width="50%" valign="top">
-
-**[Carousel Kit](https://github.com/alessio-create/carousel-kit)** · open source<br>
-Instagram slides and LinkedIn PDFs from HTML templates, with checks a designer would do: contrast on the real pixels, text overflow, the thumbnail test. Plus a `/carousel` skill that writes, renders and checks, then waits for your approval.
 
 </td>
 </tr>
