@@ -48,7 +48,7 @@ Nice to have you here. I design and build AI agents, automations and client-acqu
 ### 🐌 [Snail](https://github.com/alessio-create/snail) · new, open source
 
 **Dictation for Windows that runs on your own computer.** Press a shortcut, speak, press it again: the words land where you are typing. The speech model runs on your PC through whisper.cpp, so nothing you say leaves it. One window with every dictation and a bar that shows what is happening, written in Rust.
-→ [Download 0.1.0](https://github.com/alessio-create/snail/releases/tag/v0.1.0) · [See what it does](https://github.com/alessio-create/snail#what-it-does)
+→ [Download the installer](https://github.com/alessio-create/snail/releases/latest) · [See what it does](https://github.com/alessio-create/snail#what-it-does)
 
 <a href="https://github.com/alessio-create/snail"><img src="https://raw.githubusercontent.com/alessio-create/snail/main/docs/window.png" alt="Snail's window with every dictation by day" width="100%"></a>
 
