@@ -33,6 +33,18 @@ Nice to have you here. I design and build AI agents, automations and client-acqu
 <tr>
 <td colspan="2" valign="top">
 
+### 📋 [Buildplan](https://github.com/alessio-create/buildplan) · new, open source
+
+**The board for building software for a client, from the requirements document to delivery.** A workspace for each client and a kanban board for each thing you deliver, with a Gantt, a dashboard and a plan the client reads. One Share sends any of those views as a PDF, a page or a link. Claude and other agents work on the boards through an MCP server and leave comments the way a person does. Runs on your computer, AGPL-3.0.<br>
+→ [See what it does](https://github.com/alessio-create/buildplan#what-it-does) · [Run it](https://github.com/alessio-create/buildplan#run-it)
+
+<a href="https://github.com/alessio-create/buildplan"><img src="https://raw.githubusercontent.com/alessio-create/buildplan/main/docs/board.png" alt="A board in Buildplan" width="100%"></a>
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
 ### 🎨 [creative-kit](https://github.com/alessio-create/creative-kit) · new, open source
 
 **200 social and ad creatives, as code.** Proven layouts for posts and ads, from offer banners to carousel slides and charts drawn from your numbers. Each one says which channels it suits and why, and an MCP server lets your AI agent list them, read one as a reference and render it with your words and brand. MIT.<br>
@@ -47,7 +59,7 @@ Nice to have you here. I design and build AI agents, automations and client-acqu
 
 ### 🐌 [Snail](https://github.com/alessio-create/snail) · new, open source
 
-**Dictation for Windows that runs on your own computer.** Press a shortcut, speak, press it again: the words land where you are typing. The speech model runs on your PC through whisper.cpp, so nothing you say leaves it. One window with every dictation and a bar that shows what is happening, written in Rust.
+**Dictation for Windows that runs on your own computer.** Press a shortcut, speak, press it again: the words land where you are typing. The speech model runs on your PC through whisper.cpp, so nothing you say leaves it. One window with every dictation and a bar that shows what is happening, written in Rust.<br>
 → [Download the installer](https://github.com/alessio-create/snail/releases/latest) · [See what it does](https://github.com/alessio-create/snail#what-it-does)
 
 <a href="https://github.com/alessio-create/snail"><img src="https://raw.githubusercontent.com/alessio-create/snail/main/docs/window.png" alt="Snail's window with every dictation by day" width="100%"></a>
